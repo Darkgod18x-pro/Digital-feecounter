@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Digital Fee Counter — Member &amp; Fee Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0D13;
+    --panel:#12151E;
+    --panel-2:#171B26;
+    --border:#242938;
+    --text:#E9EBF1;
+    --muted:#8A90A3;
+    --faint:#565C70;
+    --red:#E31E3B;
+    --red-soft:rgba(227,30,59,0.12);
+    --green:#22C55E;
+    --green-soft:rgba(34,197,94,0.12);
+    --amber:#F59E0B;
+    --amber-soft:rgba(245,158,11,0.12);
+    --shadow:0 1px 2px rgba(0,0,0,0.3), 0 16px 40px -20px rgba(0,0,0,0.6);
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:
+      radial-gradient(700px 400px at 85% -10%, rgba(227,30,59,0.07), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+  }
+  h1,h2,h3,.brand,.section-title{ font-family:'Barlow Condensed', sans-serif; }
+  ::selection{ background:rgba(227,30,59,0.3); }
+
+  /* ---------- Header ---------- */
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:16px 28px;
+    border-bottom:1px solid var(--border);
+    background:rgba(18,21,30,0.7);
+    backdrop-filter:blur(8px);
+    position:sticky;
+    top:0;
+    z-index:20;
+  }
+  .brand-row{ display:flex; align-items:center; gap:12px; }
+  .brand-mark{
+    width:40px; height:40px;
+    border-radius:10px;
+    background:var(--red);
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+    position:relative;
+    animation:pulseGlow 2.4s ease-in-out infinite;
+  }
+  .brand-mark svg{ width:20px; height:20px; color:#fff; position:relative; z-index:1; }
+  @keyframes pulseGlow{
+    0%,100%{ box-shadow:0 0 0 0 rgba(227,30,59,0.55); }
+    50%{ box-shadow:0 0 0 9px rgba(227,30,59,0); }
+  }
+  .brand-textwrap{ display:flex; flex-direction:column; gap:1px; }
+  .brand{
+    font-size:22px;
+    font-weight:800;
+    letter-spacing:0.6px;
+    text-transform:uppercase;
+    background:linear-gradient(90deg, #fff 0%, var(--red) 25%, #fff 50%, var(--red) 75%, #fff 100%);
+    background-size:250% auto;
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    animation:shimmer 5s linear infinite;
+  }
+  @keyframes shimmer{ to{ background-position:-250% center; } }
+  .brand-sub{
+    font-size:11px;
+    color:var(--muted);
+    font-family:'Inter', sans-serif;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .live-dot{
+    width:6px; height:6px; border-radius:50%;
+    background:var(--green);
+    animation:livePulse 1.6s ease-in-out infinite;
+  }
+  @keyframes livePulse{
+    0%,100%{ opacity:1; box-shadow:0 0 0 0 rgba(34,197,94,0.5); }
+    50%{ opacity:0.6; box-shadow:0 0 0 4px rgba(34,197,94,0); }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .brand-mark, .brand, .live-dot{ animation:none; }
+  }
+
+  .header-right{ display:flex; align-items:center; gap:10px; }
+  .welcome-chip{
+    display:flex; align-items:center; gap:8px;
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    padding:7px 12px 7px 8px;
+    border-radius:20px;
+    font-size:13px;
+    color:var(--muted);
+  }
+  .welcome-chip .av{
+    width:22px; height:22px; border-radius:50%;
+    background:var(--red);
+    color:#fff;
+    display:flex; align-items:center; justify-content:center;
+    font-size:11px; font-weight:700;
+    flex-shrink:0;
+  }
+  .welcome-chip b{ color:var(--text); font-weight:600; }
+
+  .btn{
+    display:inline-flex; align-items:center; gap:7px;
+    border-radius:9px;
+    padding:9px 15px;
+    font-size:13.5px;
+    font-weight:600;
+    cursor:pointer;
+    border:1px solid var(--border);
+    background:var(--panel-2);
+    color:var(--text);
+    transition:all .15s ease;
+  }
+  .btn:hover{ border-color:var(--faint); }
+  .btn svg{ width:15px; height:15px; }
+  .btn-primary{ background:var(--red); border-color:var(--red); color:#fff; }
+  .btn-primary:hover{ background:#C51830; }
+  .btn:disabled{ opacity:.5; cursor:default; }
+
+  /* ---------- Layout ---------- */
+  main{ max-width:1180px; margin:0 auto; padding:26px 24px 70px; }
+
+  .sync-banner{
+    display:flex; align-items:center; gap:9px;
+    font-size:12.5px;
+    color:var(--muted);
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:9px 14px;
+    margin-bottom:18px;
+  }
+  .sync-banner .dot{ width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+  .sync-banner.live .dot{ background:var(--green); }
+  .sync-banner.local .dot{ background:var(--amber); }
+  .sync-banner svg{ width:14px; height:14px; flex-shrink:0; }
+
+  .stats-row{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:16px;
+    margin-bottom:26px;
+  }
+  .stat-card{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:18px 20px;
+    box-shadow:var(--shadow);
+  }
+  .stat-top{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+  .stat-label{ color:var(--muted); font-size:13.5px; }
+  .stat-icon{
+    width:32px; height:32px; border-radius:9px;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--panel-2);
+    flex-shrink:0;
+  }
+  .stat-icon svg{ width:16px; height:16px; }
+  .stat-icon.blue svg{ color:#7DAAFF; }
+  .stat-icon.green svg{ color:var(--green); }
+  .stat-icon.amber svg{ color:var(--amber); }
+  .stat-value{ font-size:32px; font-weight:800; font-family:'Barlow Condensed', sans-serif; }
+
+  /* ---------- Digital fees counter ---------- */
+  .counter-section{
+    position:relative;
+    overflow:hidden;
+    background:linear-gradient(135deg, rgba(227,30,59,0.10), rgba(227,30,59,0.02));
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:22px 24px 24px;
+    margin-bottom:30px;
+    box-shadow:var(--shadow);
+  }
+  .counter-glow{
+    position:absolute;
+    width:260px; height:260px;
+    background:radial-gradient(circle, rgba(227,30,59,0.35), transparent 70%);
+    border-radius:50%;
+    top:-100px; right:-60px;
+    filter:blur(10px);
+    animation:driftGlow 10s ease-in-out infinite;
+    pointer-events:none;
+  }
+  @keyframes driftGlow{
+    0%,100%{ transform:translate(0,0) scale(1); }
+    50%{ transform:translate(-20px,20px) scale(1.15); }
+  }
+  .counter-head{
+    display:flex; align-items:center; gap:9px;
+    margin-bottom:18px;
+    position:relative;
+    z-index:1;
+  }
+  .counter-head svg{ width:18px; height:18px; color:var(--red); }
+  .counter-title{
+    font-size:20px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px;
+  }
+  .counter-sub{ color:var(--muted); font-size:12.5px; margin-left:6px; font-family:'Inter',sans-serif; }
+
+  .counters{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+    position:relative;
+    z-index:1;
+  }
+  .counter-box{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:18px 20px;
+  }
+  .counter-box .cb-label{
+    display:flex; align-items:center; gap:7px;
+    font-size:12.5px; color:var(--muted); margin-bottom:8px;
+    text-transform:uppercase; letter-spacing:0.5px;
+  }
+  .cb-dot{ width:7px; height:7px; border-radius:50%; }
+  .cb-dot.green{ background:var(--green); animation:livePulse 1.8s ease-in-out infinite; }
+  .cb-dot.amber{ background:var(--amber); animation:livePulse 1.8s ease-in-out infinite; }
+  .counter-box .cb-value{
+    font-family:'Barlow Condensed', sans-serif;
+    font-size:38px;
+    font-weight:800;
+    font-variant-numeric:tabular-nums;
+  }
+  .counter-box.collected .cb-value{ color:var(--green); }
+  .counter-box.pending .cb-value{ color:var(--amber); }
+
+  /* ---------- Members section ---------- */
+  .section-head{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:14px;
+  }
+  .section-title{
+    font-size:18px; font-weight:700; letter-spacing:1px;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+
+  .table-card{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:16px;
+    box-shadow:var(--shadow);
+    overflow:visible;
+  }
+  .table-head-row{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:20px 22px 16px;
+  }
+  .table-head-row h2{ font-size:20px; font-weight:700; }
+  .table-head-row .sub{ color:var(--muted); font-size:12.5px; margin-top:2px; font-family:'Inter',sans-serif; }
+  .search-box{
+    display:flex; align-items:center; gap:8px;
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:9px;
+    padding:8px 12px;
+    width:240px;
+  }
+  .search-box svg{ width:14px; height:14px; color:var(--faint); flex-shrink:0; }
+  .search-box input{
+    border:none; outline:none; background:transparent;
+    color:var(--text); font-size:13px; width:100%;
+    font-family:'Inter', sans-serif;
+  }
+  .search-box input::placeholder{ color:var(--faint); }
+
+  table{ width:100%; border-collapse:collapse; }
+  thead th{
+    text-align:left;
+    font-size:11.5px;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:0.6px;
+    font-weight:600;
+    padding:10px 22px;
+    border-top:1px solid var(--border);
+    border-bottom:1px solid var(--border);
+  }
+  tbody td{
+    padding:14px 22px;
+    font-size:13.5px;
+    border-bottom:1px solid var(--border);
+    color:var(--text);
+  }
+  tbody tr:last-child td{ border-bottom:none; }
+  tbody tr:last-child td:first-child{ border-bottom-left-radius:16px; }
+  tbody tr:last-child td:last-child{ border-bottom-right-radius:16px; }
+  tbody tr:hover{ background:rgba(255,255,255,0.015); }
+  td.name{ font-weight:700; }
+  td.muted{ color:var(--muted); }
+
+  .pill{
+    display:inline-flex; align-items:center; gap:5px;
+    font-size:11.5px; font-weight:700;
+    padding:4px 10px;
+    border-radius:20px;
+  }
+  .pill.paid{ background:var(--green-soft); color:var(--green); }
+  .pill.unpaid{ background:var(--amber-soft); color:var(--amber); }
+  .pill.active{ background:var(--green-soft); color:var(--green); }
+
+  .actions-cell{ position:relative; text-align:right; }
+  .kebab{
+    width:30px; height:30px;
+    border-radius:8px;
+    border:1px solid transparent;
+    background:transparent;
+    color:var(--muted);
+    cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center;
+  }
+  .kebab:hover{ background:var(--panel-2); border-color:var(--border); color:var(--text); }
+  .kebab svg{ width:16px; height:16px; }
+
+  .menu{
+    position:absolute;
+    right:22px;
+    top:38px;
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:11px;
+    box-shadow:0 20px 50px -20px rgba(0,0,0,0.7);
+    min-width:190px;
+    padding:6px;
+    z-index:30;
+    display:none;
+  }
+  .menu.open{ display:block; }
+  .menu.open-up{ top:auto; bottom:38px; }
+  .menu button{
+    width:100%;
+    display:flex; align-items:center; gap:9px;
+    padding:9px 10px;
+    border-radius:8px;
+    border:none;
+    background:transparent;
+    color:var(--text);
+    font-size:13px;
+    font-family:'Inter', sans-serif;
+    cursor:pointer;
+    text-align:left;
+  }
+  .menu button:hover{ background:rgba(255,255,255,0.05); }
+  .menu button svg{ width:15px; height:15px; flex-shrink:0; }
+  .menu button.paid-action svg{ color:var(--green); }
+  .menu button.unpaid-action svg{ color:var(--amber); }
+  .menu button.edit-action svg{ color:#7DAAFF; }
+  .menu button.delete-action{ color:var(--red); }
+  .menu button.delete-action svg{ color:var(--red); }
+  .menu-divider{ height:1px; background:var(--border); margin:5px 2px; }
+
+  .empty-row td{ text-align:center; color:var(--muted); padding:30px; }
+
+  /* ---------- Overlays (login + settings) ---------- */
+  .overlay{
+    position:fixed; inset:0;
+    background:rgba(6,7,11,0.82);
+    backdrop-filter:blur(4px);
+    display:flex; align-items:center; justify-content:center;
+    z-index:100;
+    padding:20px;
+  }
+  .overlay.hidden{ display:none; }
+  .modal-card{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:18px;
+    padding:28px 26px 26px;
+    width:100%;
+    max-width:380px;
+    box-shadow:0 30px 80px -20px rgba(0,0,0,0.7);
+  }
+  .modal-card.center-text{ text-align:center; }
+  .modal-card .brand-mark{ margin:0 auto 16px; }
+  .modal-card h2{ font-size:22px; font-weight:700; text-transform:uppercase; margin-bottom:6px; }
+  .modal-card p.desc{ color:var(--muted); font-size:13px; margin:0 0 20px; }
+  .field{ margin-bottom:14px; text-align:left; }
+  .field label{
+    display:block; font-size:11.5px; color:var(--muted);
+    text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;
+  }
+  .modal-card input, .modal-card select{
+    width:100%;
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:11px 13px;
+    color:var(--text);
+    font-size:14px;
+    font-family:'Inter', sans-serif;
+    outline:none;
+  }
+  .modal-card input:focus, .modal-card select:focus{ border-color:var(--red); }
+  .modal-card input[type="date"]{ color-scheme:dark; }
+  .field-row{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .field-hint{ font-size:11px; color:var(--faint); margin-top:5px; }
+  .field-hint.auto{ color:#7DAAFF; }
+  .modal-actions{ display:flex; gap:10px; margin-top:6px; }
+  .modal-actions .btn{ flex:1; justify-content:center; }
+  .modal-close{
+    position:absolute; top:14px; right:14px;
+    width:28px; height:28px;
+    display:flex; align-items:center; justify-content:center;
+    border-radius:8px;
+    color:var(--muted);
+    cursor:pointer;
+    background:transparent;
+    border:none;
+  }
+  .modal-close:hover{ background:var(--panel-2); color:var(--text); }
+  .modal-inner{ position:relative; }
+
+  @media (max-width:820px){
+    .stats-row{ grid-template-columns:1fr 1fr; }
+    .counters{ grid-template-columns:1fr; }
+    table{ display:block; overflow-x:auto; }
+    .search-box{ width:170px; }
+  }
+  @media (max-width:520px){
+    .stats-row{ grid-template-columns:1fr; }
+    header{ padding:14px 16px; }
+    main{ padding:20px 14px 60px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Login overlay -->
+<div class="overlay" id="loginOverlay">
+  <div class="modal-card center-text">
+    <div class="brand-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v16"/><path d="M12 12h.01"/></svg>
+    </div>
+    <h2>Digital Fee Counter</h2>
+    <p class="desc">Enter your name or email to continue to the dashboard</p>
+    <div class="field" style="margin-bottom:16px;">
+      <input type="text" id="loginInput" placeholder="Name or email" autocomplete="off" />
+    </div>
+    <button class="btn btn-primary" id="loginBtn" style="width:100%; justify-content:center;">Enter Dashboard</button>
+  </div>
+</div>
+
+<!-- Settings overlay -->
+<div class="overlay hidden" id="settingsOverlay">
+  <div class="modal-card">
+    <div class="modal-inner">
+      <button class="modal-close" id="settingsClose">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+      <h2>Settings</h2>
+      <p class="desc">Changes are saved to the backend if connected, otherwise just for this session.</p>
+      <div class="field">
+        <label for="settingOrgName">Organization name</label>
+        <input type="text" id="settingOrgName" placeholder="Digital Fee Counter" />
+      </div>
+      <div class="field">
+        <label for="settingCurrency">Currency symbol</label>
+        <select id="settingCurrency">
+          <option value="₹">₹ INR</option>
+          <option value="$">$ USD</option>
+          <option value="€">€ EUR</option>
+          <option value="£">£ GBP</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="settingsCancel">Cancel</button>
+        <button class="btn btn-primary" id="settingsSave">Save changes</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Member overlay -->
+<div class="overlay hidden" id="addMemberOverlay">
+  <div class="modal-card">
+    <div class="modal-inner">
+      <button class="modal-close" id="addMemberClose">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+      <h2>Add Member</h2>
+      <p class="desc">Fill in the member's details below.</p>
+      <div class="field">
+        <label for="addName">Full name</label>
+        <input type="text" id="addName" placeholder="e.g. Rahul Sharma" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label for="addPhone">Phone number</label>
+        <input type="tel" id="addPhone" placeholder="e.g. 9876543210" autocomplete="off" />
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="addJoined">Joined date</label>
+          <input type="date" id="addJoined" />
+        </div>
+        <div class="field">
+          <label for="addDue">Fee due date</label>
+          <input type="date" id="addDue" />
+          <div class="field-hint auto" id="addDueHint">Auto-set to +1 month</div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="addFee">Fee amount</label>
+        <input type="number" id="addFee" placeholder="500" min="0" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="addMemberCancel">Cancel</button>
+        <button class="btn btn-primary" id="addMemberSave">Add member</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Member overlay -->
+<div class="overlay hidden" id="editMemberOverlay">
+  <div class="modal-card">
+    <div class="modal-inner">
+      <button class="modal-close" id="editMemberClose">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+      <h2>Edit Member</h2>
+      <p class="desc">Update this member's details.</p>
+      <div class="field">
+        <label for="editName">Full name</label>
+        <input type="text" id="editName" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label for="editPhone">Phone number</label>
+        <input type="tel" id="editPhone" autocomplete="off" />
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="editJoined">Joined date</label>
+          <input type="date" id="editJoined" />
+        </div>
+        <div class="field">
+          <label for="editDue">Fee due date</label>
+          <input type="date" id="editDue" />
+          <div class="field-hint auto" id="editDueHint">Auto-set to +1 month</div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="editFee">Fee amount</label>
+        <input type="number" id="editFee" min="0" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="editMemberCancel">Cancel</button>
+        <button class="btn btn-primary" id="editMemberSave">Save changes</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="brand-row">
+    <div class="brand-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v16"/><path d="M12 12h.01"/></svg>
+    </div>
+    <div class="brand-textwrap">
+      <div class="brand">Digital Fee Counter</div>
+      <div class="brand-sub"><span class="live-dot"></span><span id="orgNameLabel">Digital Fee Counter</span></div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="welcome-chip" id="welcomeChip" style="display:none;">
+      <span class="av" id="welcomeAv">S</span>
+      Welcome, <b id="welcomeName">—</b>
+    </div>
+    <button class="btn" id="settingsBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+      Settings
+    </button>
+    <button class="btn" id="signOutBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+      Sign out
+    </button>
+  </div>
+</header>
+
+<main>
+
+  <div class="sync-banner local" id="syncBanner">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+    <span id="syncBannerText">Checking for a connected backend…</span>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Total Members</span>
+        <span class="stat-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+      </div>
+      <div class="stat-value" id="statTotal">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Active Members</span>
+        <span class="stat-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg></span>
+      </div>
+      <div class="stat-value" id="statActive">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-top">
+        <span class="stat-label">Unpaid Members</span>
+        <span class="stat-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4M12 17h.01"/></svg></span>
+      </div>
+      <div class="stat-value" id="statUnpaid">0</div>
+    </div>
+  </div>
+
+  <!-- Digital Fees Counter -->
+  <div class="counter-section">
+    <div class="counter-glow"></div>
+    <div class="counter-head">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v16"/><path d="M12 12h.01"/></svg>
+      <span class="counter-title">Digital Fee Counter</span>
+      <span class="counter-sub">— updates live as fee status changes</span>
+    </div>
+    <div class="counters">
+      <div class="counter-box collected">
+        <div class="cb-label"><span class="cb-dot green"></span>Total Fees Collected</div>
+        <div class="cb-value" id="counterCollected">₹0</div>
+      </div>
+      <div class="counter-box pending">
+        <div class="cb-label"><span class="cb-dot amber"></span>Total Fees Pending</div>
+        <div class="cb-value" id="counterPending">₹0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Members -->
+  <div class="section-head">
+    <span class="section-title">Members</span>
+    <button class="btn btn-primary" id="addMemberBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg>
+      Add Member
+    </button>
+  </div>
+
+  <div class="table-card">
+    <div class="table-head-row">
+      <div>
+        <h2>Member Database</h2>
+        <div class="sub" id="memberCountSub">0 total members</div>
+      </div>
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" id="searchInput" placeholder="Search by name or phone..." />
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Phone</th>
+          <th>Joined</th>
+          <th>Fee Due Date</th>
+          <th>Fee</th>
+          <th>Status</th>
+          <th>Payment</th>
+          <th style="text-align:right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="membersBody"></tbody>
+    </table>
+  </div>
+
+</main>
+
+<script>
+(function(){
+  /* ---------------- State ---------------- */
+  const DEFAULT_MEMBERS = [
+    { id:1, name:'dj',       phone:'1234567890', joined:'21 Aug 2026', due:'20 Sep 2026', fee:10000, active:true, paid:true  },
+    { id:2, name:'qwert',    phone:'123456757',  joined:'21 Aug 2026', due:'20 Sep 2026', fee:100,   active:true, paid:false },
+    { id:3, name:'xcvbn',    phone:'12345678',   joined:'21 Aug 2026', due:'20 Sep 2026', fee:100,   active:true, paid:true  },
+    { id:4, name:'qwertyui', phone:'1234567890', joined:'21 Aug 2026', due:'20 Sep 2026', fee:100,   active:true, paid:false }
+  ];
+
+  let members = DEFAULT_MEMBERS.slice();
+  let settings = { orgName: 'Digital Fee Counter', currency: '₹' };
+  let nextLocalId = 5;
+  let openMenuId = null;
+  let backendAvailable = false;
+
+  const syncBanner = document.getElementById('syncBanner');
+  const syncBannerText = document.getElementById('syncBannerText');
+
+  function setSyncState(state){
+    if(state === 'live'){
+      syncBanner.className = 'sync-banner live';
+      syncBannerText.textContent = 'Connected to backend — changes are saved permanently.';
+      backendAvailable = true;
+    }else{
+      syncBanner.className = 'sync-banner local';
+      syncBannerText.textContent = 'No backend connected — running in local demo mode (changes reset on refresh). See README to connect one.';
+      backendAvailable = false;
+    }
+  }
+
+  function formatINR(n){
+    return settings.currency + Number(n).toLocaleString('en-IN');
+  }
+
+  /* ---------------- Date helpers ---------------- */
+  const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  // "21 Aug 2026" -> "2026-08-21" (for <input type="date">)
+  function displayToISO(str){
+    if(!str) return '';
+    const parts = str.trim().split(' ');
+    if(parts.length !== 3) return '';
+    const day = parts[0].padStart(2, '0');
+    const monthIdx = MONTH_NAMES.indexOf(parts[1]);
+    if(monthIdx === -1) return '';
+    const month = String(monthIdx + 1).padStart(2, '0');
+    const year = parts[2];
+    return year + '-' + month + '-' + day;
+  }
+
+  // "2026-08-21" -> "21 Aug 2026"
+  function isoToDisplay(iso){
+    if(!iso) return '—';
+    const [y, m, d] = iso.split('-').map(Number);
+    if(!y || !m || !d) return '—';
+    return String(d).padStart(2,'0') + ' ' + MONTH_NAMES[m-1] + ' ' + y;
+  }
+
+  function todayISO(){
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+
+  // adds exactly 1 calendar month to an ISO date string, clamping overflow days (e.g. 31 Jan -> 28/29 Feb)
+  function addOneMonthISO(iso){
+    if(!iso) return '';
+    const [y, m, d] = iso.split('-').map(Number);
+    if(!y || !m || !d) return '';
+    const base = new Date(y, m - 1, d);
+    const target = new Date(y, m, 1);
+    const daysInTarget = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+    target.setDate(Math.min(d, daysInTarget));
+    return target.getFullYear() + '-' + String(target.getMonth()+1).padStart(2,'0') + '-' + String(target.getDate()).padStart(2,'0');
+  }
+
+  /* ---------------- Backend calls (with graceful fallback) ---------------- */
+  async function apiGet(path){
+    const res = await fetch(path, { method:'GET' });
+    if(!res.ok) throw new Error('GET ' + path + ' failed');
+    return res.json();
+  }
+  async function apiSend(path, method, body){
+    const res = await fetch(path, {
+      method: method,
+      headers: { 'Content-Type':'application/json' },
+      body: JSON.stringify(body)
+    });
+    if(!res.ok) throw new Error(method + ' ' + path + ' failed');
+    return res.json();
+  }
+
+  async function loadFromBackend(){
+    try{
+      const [mRes, sRes] = await Promise.all([
+        apiGet('/api/members'),
+        apiGet('/api/settings')
+      ]);
+      members = mRes.members || DEFAULT_MEMBERS;
+      settings = sRes.settings || settings;
+      setSyncState('live');
+    }catch(err){
+      setSyncState('local');
+    }
+    applyOrgLabel();
+    renderAll('');
+  }
+
+  function applyOrgLabel(){
+    document.getElementById('orgNameLabel').textContent = settings.orgName || 'Digital Fee Counter';
+  }
+
+  /* ---------------- Rendering ---------------- */
+  const tbody = document.getElementById('membersBody');
+  const memberCountSub = document.getElementById('memberCountSub');
+  const statTotal = document.getElementById('statTotal');
+  const statActive = document.getElementById('statActive');
+  const statUnpaid = document.getElementById('statUnpaid');
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function renderTable(filter){
+    const q = (filter || '').toLowerCase().trim();
+    const rows = members.filter(function(m){
+      if(!q) return true;
+      return m.name.toLowerCase().includes(q) || m.phone.includes(q);
+    });
+
+    if(rows.length === 0){
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="8">No members found.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = rows.map(function(m, idx){
+      const openUp = idx >= rows.length - 2;
+      return (
+        '<tr data-id="' + m.id + '">' +
+          '<td class="name">' + escapeHtml(m.name) + '</td>' +
+          '<td class="muted">' + escapeHtml(m.phone) + '</td>' +
+          '<td class="muted">' + escapeHtml(m.joined) + '</td>' +
+          '<td>' + escapeHtml(m.due) + '</td>' +
+          '<td>' + formatINR(m.fee) + '</td>' +
+          '<td><span class="pill active">Active</span></td>' +
+          '<td><span class="pill ' + (m.paid ? 'paid' : 'unpaid') + '">' + (m.paid ? 'Paid' : 'Unpaid') + '</span></td>' +
+          '<td class="actions-cell">' +
+            '<button class="kebab" data-menu-toggle="' + m.id + '">' +
+              '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>' +
+            '</button>' +
+            '<div class="menu' + (openMenuId === m.id ? ' open' : '') + (openUp ? ' open-up' : '') + '" data-menu="' + m.id + '">' +
+              (m.paid
+                ? '<button class="unpaid-action" data-action="unpaid" data-id="' + m.id + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>Mark fee as unpaid</button>'
+                : '<button class="paid-action" data-action="paid" data-id="' + m.id + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>Mark fee as paid</button>'
+              ) +
+              '<div class="menu-divider"></div>' +
+              '<button class="edit-action" data-action="edit" data-id="' + m.id + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"/></svg>Edit member</button>' +
+              '<button class="delete-action" data-action="delete" data-id="' + m.id + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg>Delete member</button>' +
+            '</div>' +
+          '</td>' +
+        '</tr>'
+      );
+    }).join('');
+  }
+
+  function renderStats(){
+    statTotal.textContent = members.length;
+    statActive.textContent = members.filter(function(m){ return m.active; }).length;
+    statUnpaid.textContent = members.filter(function(m){ return !m.paid; }).length;
+    memberCountSub.textContent = members.length + ' total members';
+  }
+
+  let collectedShown = 0;
+  let pendingShown = 0;
+
+  function animateCounter(el, from, to, duration){
+    const start = performance.now();
+    function step(now){
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const value = Math.round(from + (to - from) * eased);
+      el.textContent = formatINR(value);
+      if(t < 1){ requestAnimationFrame(step); }
+    }
+    requestAnimationFrame(step);
+  }
+
+  function renderCounters(){
+    const collected = members.filter(function(m){ return m.paid; }).reduce(function(s,m){ return s + m.fee; }, 0);
+    const pending = members.filter(function(m){ return !m.paid; }).reduce(function(s,m){ return s + m.fee; }, 0);
+    animateCounter(document.getElementById('counterCollected'), collectedShown, collected, 700);
+    animateCounter(document.getElementById('counterPending'), pendingShown, pending, 700);
+    collectedShown = collected;
+    pendingShown = pending;
+  }
+
+  function renderAll(filter){
+    renderTable(filter);
+    renderStats();
+    renderCounters();
+  }
+
+  /* ---------------- Mutations (backend-aware, local fallback) ---------------- */
+  async function markPaid(id, paid){
+    if(backendAvailable){
+      try{
+        const data = await apiSend('/api/members', 'PUT', { id: id, paid: paid });
+        members = data.members;
+        return;
+      }catch(err){ /* fall through to local */ }
+    }
+    const m = members.find(function(x){ return x.id === id; });
+    if(m) m.paid = paid;
+  }
+
+  async function editMember(id, updates){
+    if(backendAvailable){
+      try{
+        const data = await apiSend('/api/members', 'PUT', Object.assign({ id: id }, updates));
+        members = data.members;
+        return;
+      }catch(err){ /* fall through */ }
+    }
+    const m = members.find(function(x){ return x.id === id; });
+    if(m) Object.assign(m, updates);
+  }
+
+  async function deleteMember(id){
+    if(backendAvailable){
+      try{
+        const data = await apiSend('/api/members', 'DELETE', { id: id });
+        members = data.members;
+        return;
+      }catch(err){ /* fall through */ }
+    }
+    members = members.filter(function(m){ return m.id !== id; });
+  }
+
+  async function addMember(payload){
+    if(backendAvailable){
+      try{
+        const data = await apiSend('/api/members', 'POST', payload);
+        members = data.members;
+        return;
+      }catch(err){ /* fall through */ }
+    }
+    members.push(Object.assign({
+      id: nextLocalId++,
+      active: true,
+      paid: false
+    }, payload));
+  }
+
+  /* ---------------- Event handling ---------------- */
+  document.addEventListener('click', function(e){
+    const toggleBtn = e.target.closest('[data-menu-toggle]');
+    if(toggleBtn){
+      const id = Number(toggleBtn.getAttribute('data-menu-toggle'));
+      openMenuId = (openMenuId === id) ? null : id;
+      renderTable(document.getElementById('searchInput').value);
+      return;
+    }
+
+    const actionBtn = e.target.closest('[data-action]');
+    if(actionBtn){
+      const id = Number(actionBtn.getAttribute('data-id'));
+      const action = actionBtn.getAttribute('data-action');
+      const member = members.find(function(m){ return m.id === id; });
+      if(!member){ return; }
+
+      openMenuId = null;
+
+      (async function(){
+        if(action === 'paid'){
+          await markPaid(id, true);
+        }else if(action === 'unpaid'){
+          await markPaid(id, false);
+        }else if(action === 'edit'){
+          openEditMember(member);
+          renderAll(document.getElementById('searchInput').value);
+          return;
+        }else if(action === 'delete'){
+          if(confirm('Delete ' + member.name + '?')){
+            await deleteMember(id);
+          }
+        }
+        renderAll(document.getElementById('searchInput').value);
+      })();
+      return;
+    }
+
+    if(!e.target.closest('.menu') && openMenuId !== null){
+      openMenuId = null;
+      renderTable(document.getElementById('searchInput').value);
+    }
+  });
+
+  document.getElementById('searchInput').addEventListener('input', function(e){
+    renderTable(e.target.value);
+  });
+
+  /* ---------------- Add Member modal ---------------- */
+  const addMemberOverlay = document.getElementById('addMemberOverlay');
+  const addName = document.getElementById('addName');
+  const addPhone = document.getElementById('addPhone');
+  const addJoined = document.getElementById('addJoined');
+  const addDue = document.getElementById('addDue');
+  const addFee = document.getElementById('addFee');
+  const addDueHint = document.getElementById('addDueHint');
+  let addDueTouched = false;
+
+  function openAddMember(){
+    addName.value = '';
+    addPhone.value = '';
+    addFee.value = '';
+    addDueTouched = false;
+    const today = todayISO();
+    addJoined.value = today;
+    addDue.value = addOneMonthISO(today);
+    addDueHint.style.display = 'block';
+    addMemberOverlay.classList.remove('hidden');
+    addName.focus();
+  }
+  function closeAddMember(){ addMemberOverlay.classList.add('hidden'); }
+
+  document.getElementById('addMemberBtn').addEventListener('click', openAddMember);
+  document.getElementById('addMemberClose').addEventListener('click', closeAddMember);
+  document.getElementById('addMemberCancel').addEventListener('click', closeAddMember);
+
+  addJoined.addEventListener('change', function(){
+    if(!addDueTouched){
+      addDue.value = addOneMonthISO(addJoined.value);
+    }
+  });
+  addDue.addEventListener('input', function(){
+    addDueTouched = true;
+    addDueHint.style.display = 'none';
+  });
+
+  document.getElementById('addMemberSave').addEventListener('click', function(){
+    const name = addName.value.trim();
+    if(!name){ addName.focus(); return; }
+    (async function(){
+      await addMember({
+        name: name,
+        phone: addPhone.value.trim(),
+        joined: isoToDisplay(addJoined.value) === '—' ? new Date().toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }) : isoToDisplay(addJoined.value),
+        due: isoToDisplay(addDue.value),
+        fee: Number(addFee.value) || 0
+      });
+      renderAll(document.getElementById('searchInput').value);
+      closeAddMember();
+    })();
+  });
+
+  /* ---------------- Edit Member modal ---------------- */
+  const editMemberOverlay = document.getElementById('editMemberOverlay');
+  const editName = document.getElementById('editName');
+  const editPhone = document.getElementById('editPhone');
+  const editJoined = document.getElementById('editJoined');
+  const editDue = document.getElementById('editDue');
+  const editFee = document.getElementById('editFee');
+  const editDueHint = document.getElementById('editDueHint');
+  let editDueTouched = false;
+  let editingMemberId = null;
+
+  function openEditMember(member){
+    editingMemberId = member.id;
+    editName.value = member.name || '';
+    editPhone.value = member.phone || '';
+    editJoined.value = displayToISO(member.joined);
+    editDue.value = displayToISO(member.due);
+    editFee.value = member.fee || 0;
+    editDueTouched = false;
+    editDueHint.style.display = 'block';
+    editMemberOverlay.classList.remove('hidden');
+    editName.focus();
+  }
+  function closeEditMember(){ editMemberOverlay.classList.add('hidden'); editingMemberId = null; }
+
+  document.getElementById('editMemberClose').addEventListener('click', closeEditMember);
+  document.getElementById('editMemberCancel').addEventListener('click', closeEditMember);
+
+  editJoined.addEventListener('change', function(){
+    if(!editDueTouched){
+      editDue.value = addOneMonthISO(editJoined.value);
+    }
+  });
+  editDue.addEventListener('input', function(){
+    editDueTouched = true;
+    editDueHint.style.display = 'none';
+  });
+
+  document.getElementById('editMemberSave').addEventListener('click', function(){
+    if(editingMemberId === null) return;
+    const name = editName.value.trim();
+    if(!name){ editName.focus(); return; }
+    const updates = {
+      name: name,
+      phone: editPhone.value.trim(),
+      joined: isoToDisplay(editJoined.value),
+      due: isoToDisplay(editDue.value),
+      fee: Number(editFee.value) || 0
+    };
+    (async function(){
+      await editMember(editingMemberId, updates);
+      renderAll(document.getElementById('searchInput').value);
+      closeEditMember();
+    })();
+  });
+
+  /* ---------------- Login overlay ---------------- */
+  const loginOverlay = document.getElementById('loginOverlay');
+  const loginInput = document.getElementById('loginInput');
+  const loginBtn = document.getElementById('loginBtn');
+  const welcomeChip = document.getElementById('welcomeChip');
+  const welcomeName = document.getElementById('welcomeName');
+  const welcomeAv = document.getElementById('welcomeAv');
+  const signOutBtn = document.getElementById('signOutBtn');
+
+  function doLogin(){
+    const val = loginInput.value.trim();
+    if(!val) return;
+    welcomeName.textContent = val;
+    welcomeAv.textContent = val.charAt(0).toUpperCase();
+    welcomeChip.style.display = 'flex';
+    loginOverlay.classList.add('hidden');
+  }
+
+  loginBtn.addEventListener('click', doLogin);
+  loginInput.addEventListener('keydown', function(e){ if(e.key === 'Enter') doLogin(); });
+
+  signOutBtn.addEventListener('click', function(){
+    welcomeChip.style.display = 'none';
+    loginInput.value = '';
+    loginOverlay.classList.remove('hidden');
+  });
+
+  /* ---------------- Settings overlay (functional) ---------------- */
+  const settingsOverlay = document.getElementById('settingsOverlay');
+  const settingsBtn = document.getElementById('settingsBtn');
+  const settingsClose = document.getElementById('settingsClose');
+  const settingsCancel = document.getElementById('settingsCancel');
+  const settingsSave = document.getElementById('settingsSave');
+  const settingOrgName = document.getElementById('settingOrgName');
+  const settingCurrency = document.getElementById('settingCurrency');
+
+  function openSettings(){
+    settingOrgName.value = settings.orgName || '';
+    settingCurrency.value = settings.currency || '₹';
+    settingsOverlay.classList.remove('hidden');
+  }
+  function closeSettings(){ settingsOverlay.classList.add('hidden'); }
+
+  settingsBtn.addEventListener('click', openSettings);
+  settingsClose.addEventListener('click', closeSettings);
+  settingsCancel.addEventListener('click', closeSettings);
+
+  settingsSave.addEventListener('click', function(){
+    (async function(){
+      const updated = {
+        orgName: settingOrgName.value.trim() || 'Digital Fee Counter',
+        currency: settingCurrency.value
+      };
+      if(backendAvailable){
+        try{
+          const data = await apiSend('/api/settings', 'PUT', updated);
+          settings = data.settings;
+        }catch(err){
+          settings = updated;
+        }
+      }else{
+        settings = updated;
+      }
+      applyOrgLabel();
+      renderAll(document.getElementById('searchInput').value);
+      closeSettings();
+    })();
+  });
+
+  /* ---------------- Init ---------------- */
+  applyOrgLabel();
+  renderAll('');
+  loadFromBackend();
+})();
+</script>
+</body>
+</html>
